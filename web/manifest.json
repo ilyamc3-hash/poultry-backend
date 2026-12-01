@@ -1,11 +1,11 @@
 {
-    "name": "poultry_app",
-    "short_name": "poultry_app",
+    "name": "Справочник птицеводства",
+    "short_name": "Справочник",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Справочник по сельскохозяйственной птице: каталог пород, кормление, хозяйство, тесты.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
