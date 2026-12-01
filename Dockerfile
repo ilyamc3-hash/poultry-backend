@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY admin-panel ./admin-panel
+COPY web ./web
 COPY sql ./sql
 COPY data ./data
 COPY seed_catalog.py .

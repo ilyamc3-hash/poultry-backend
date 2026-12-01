@@ -55,3 +55,13 @@ if os.path.isdir(_panel_dir):
         StaticFiles(directory=_panel_dir, html=True),
         name="admin",
     )
+
+# Веб-приложение (Flutter web) — статика на корне. Монтируется последним,
+# чтобы API-роуты и /admin имели приоритет.
+_web_dir = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "web",
+)
+if os.path.isdir(_web_dir):
+    app.mount("/", StaticFiles(directory=_web_dir, html=True), name="web")
+
