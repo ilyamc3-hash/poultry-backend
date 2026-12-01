@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админ-панель — Справочник птицеводства</title>
+  <style>
+    :root { --primary: #2E7D32; --border: #d5dbd5; --bg: #f6f7f5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: #1a1a1a; }
+    header { background: var(--primary); color: #fff; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 20px; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 16px; }
+    label { display: block; font-size: 13px; margin: 8px 0 4px; }
+    input, select, textarea, button { font-size: 14px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+    input[type=text], input[type=password], select { width: 100%; }
+    textarea { width: 100%; font-family: monospace; min-height: 140px; }
+    button { background: var(--primary); color: #fff; border: none; cursor: pointer; }
+    button.ghost { background: #fff; color: #b00020; border: 1px solid #f0c0c8; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    ul { list-style: none; padding: 0; margin: 8px 0 0; }
+    li { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eee; }
+    .muted { color: #666; font-size: 12px; }
+    .msg { padding: 8px; border-radius: 8px; margin-top: 8px; font-size: 13px; display: none; }
+    .msg.ok { background: #e8f0e4; color: #2E7D32; display: block; }
+    .msg.err { background: #fdecea; color: #b00020; display: block; }
+  </style>
+</head>
+<body>
+<header><h1>Админ-панель — справочник птицеводства</h1></header>
+<main>
+  <div class="card">
+    <h2>Подключение</h2>
+    <div class="row">
+      <div>
+        <label>Базовый URL API</label>
+        <input type="text" id="baseUrl" value="http://localhost:8000">
+      </div>
+      <div>
+        <label>ADMIN_KEY</label>
+        <input type="text" id="adminKey" value="dev-admin-key">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Виды птицы</h2>
+    <div class="row">
+      <div><label>id (лат.)</label><input type="text" id="spId" placeholder="chicken"></div>
+      <div><label>Название</label><input type="text" id="spName" placeholder="Куры"></div>
+      <div style="flex:0 0 120px"><label>&nbsp;</label><button onclick="addSpecies()">Добавить</button></div>
+    </div>
+    <ul id="speciesList"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Породы</h2>
+    <p class="muted">Вставьте JSON породы (поля как в <code>BreedIn</code>: id, species_id, name, subtitle, direction, egg_production_min/max, egg_mass_min_g/max_g, female/male_weight_min/max_kg, hatchability_pct, survival_pct, origin, purpose, exterior, keeping, feeding, source, image_url, feed_per_day_g, water_per_day_ml, tags). Показатели, которых нет в источнике, можно не передавать — сохранятся как <code>null</code>. Сохранение обновит запись, если такой id уже есть.</p>
+    <textarea id="breedJson" placeholder='{"id":"leghorn","species_id":"chicken","name":"Леггорн","direction":"egg", ...}'></textarea>
+    <div class="row" style="margin-top:8px">
+      <button onclick="saveBreed()">Сохранить породу</button>
+      <button class="ghost" onclick="publishCatalog()">Опубликовать каталог</button>
+    </div>
+    <div id="breedMsg" class="msg"></div>
+    <ul id="breedsList"></ul>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  // Если панель отдаётся с сервера (не file://), по умолчанию бьём в тот же origin.
+  if (window.location.protocol.startsWith('http')) {
+    $('baseUrl').value = window.location.origin;
+  }
+
+  function headers() {
+    return { 'Content-Type': 'application/json', 'admin-key': $('adminKey').value };
+  }
+  async function api(path, options = {}) {
+    const res = await fetch($('baseUrl').value.replace(/\/$/, '') + path, {
+      ...options, headers: { ...headers(), ...(options.headers || {}) }
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(body || res.statusText);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+  function show(el, ok, text) {
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+    el.textContent = text;
+    setTimeout(() => (el.className = 'msg'), 4000);
+  }
+
+  async function loadSpecies() {
+    const rows = await api('/species');
+    $('speciesList').innerHTML = rows
+      .map(s => `<li><span>${s.id} — ${s.name}</span><button class="ghost" onclick="delSpecies('${s.id}')">Удалить</button></li>`)
+      .join('');
+  }
+  async function addSpecies() {
+    try {
+      await api('/admin/species', {
+        method: 'POST',
+        body: JSON.stringify({ id: $('spId').value, name: $('spName').value, sort: 0 })
+      });
+      $('spId').value = ''; $('spName').value = '';
+      loadSpecies();
+    } catch (e) { show($('breedMsg'), false, e.message); }
+  }
+  async function delSpecies(id) {
+    try { await api('/admin/species/' + id, { method: 'DELETE' }); loadSpecies(); }
+    catch (e) { show($('breedMsg'), false, e.message); }
+  }
+
+  async function loadBreeds() {
+    const rows = await api('/breeds');
+    $('breedsList').innerHTML = rows
+      .map(b => `<li><span>${b.name} · ${b.direction} · ${b.species}</span><button class="ghost" onclick="delBreed('${b.id}')">Удалить</button></li>`)
+      .join('');
+  }
+  async function saveBreed() {
+    const msg = $('breedMsg');
+    try {
+      const payload = JSON.parse($('breedJson').value);
+      try {
+        await api('/admin/breeds/' + payload.id, { method: 'PUT', body: JSON.stringify(payload) });
+      } catch (e) {
+        await api('/admin/breeds', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      show(msg, true, 'Сохранено: ' + payload.id);
+      loadBreeds();
+    } catch (e) { show(msg, false, e.message); }
+  }
+  async function delBreed(id) {
+    try { await api('/admin/breeds/' + id, { method: 'DELETE' }); loadBreeds(); }
+    catch (e) { show($('breedMsg'), false, e.message); }
+  }
+  async function publishCatalog() {
+    try {
+      const r = await api('/admin/catalog/publish', { method: 'POST' });
+      show($('breedMsg'), true, 'Каталог опубликован, версия ' + r.version);
+    } catch (e) { show($('breedMsg'), false, e.message); }
+  }
+
+  loadSpecies();
+  loadBreeds();
+</script>
+</body>
+</html>

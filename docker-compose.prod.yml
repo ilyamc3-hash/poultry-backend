@@ -1,0 +1,40 @@
+# Продакшен-развёртывание на VDS (Ubuntu 24.04).
+#
+#   cp .env.example .env      # заполнить POSTGRES_PASSWORD, ADMIN_KEY
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# API слушает 8000. Наружу публикуйте через reverse-proxy (Nginx/Caddy) с HTTPS;
+# для теста можно открыть порт 8000 в фаерволе.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-poultry}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: ${POSTGRES_DB:-poultry}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-poultry} -d ${POSTGRES_DB:-poultry}
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-poultry}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-poultry}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

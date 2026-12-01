@@ -1,0 +1,57 @@
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from . import config
+from .database import Base, SessionLocal, engine
+from .routers import admin, catalog, tests
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Идемпотентно создаём таблицы (удобно для первого деплоя).
+    Base.metadata.create_all(engine)
+    if config.AUTO_SEED:
+        from .seed import seed_if_empty
+
+        db = SessionLocal()
+        try:
+            count = seed_if_empty(db)
+            if count:
+                print(f"[startup] seeded {count} breeds")
+        finally:
+            db.close()
+    yield
+
+
+app = FastAPI(
+    title="Справочник птицеводства API",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(catalog.router)
+app.include_router(tests.router)
+app.include_router(admin.router)
+
+# Админ-панель — статический HTML, отдаётся тем же сервером по /admin.
+_panel_dir = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "admin-panel",
+)
+if os.path.isdir(_panel_dir):
+    app.mount(
+        "/admin",
+        StaticFiles(directory=_panel_dir, html=True),
+        name="admin",
+    )
