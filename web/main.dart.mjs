@@ -839,6 +839,7 @@ class CompiledApp {
       _1784: x0 => x0.cancel(),
       _1785: x0 => x0.read(),
       _1786: o => o instanceof Array,
+      _1787: (a, i) => a.push(i),
       _1791: a => a.pop(),
       _1792: (a, i) => a.splice(i, 1),
       _1793: (a, s) => a.join(s),

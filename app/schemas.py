@@ -115,13 +115,48 @@ class TestOut(BaseModel):
     title: str
     topic: str
     question_count: int
+    code: str = ""
+
+
+class QuestionOut(BaseModel):
+    id: str
+    text: str
+    image_url: Optional[str] = None
+    options: List[str]
+    correct_index: int
+
+
+class TestDetailOut(BaseModel):
+    """Полный тест для преподавателя: вопросы с правильными ответами + код."""
+    id: str
+    title: str
+    topic: str
+    code: str
+    questions: List[QuestionOut]
+
+
+class QuestionPublicOut(BaseModel):
+    """Вопрос для студента — без правильного ответа."""
+    id: str
+    text: str
+    image_url: Optional[str] = None
+    options: List[str]
+
+
+class ResolveIn(BaseModel):
+    code: str
+
+
+class ResolveOut(BaseModel):
+    id: str
+    title: str
+    topic: str
+    questions: List[QuestionPublicOut]
 
 
 class AttemptIn(BaseModel):
     test_id: str
     student_code: str
-    score: int
-    total: int
     answers: dict = {}
 
 
@@ -131,3 +166,14 @@ class AttemptOut(BaseModel):
     total: int
     percent: float
     passed: bool
+
+
+class AttemptDetailOut(BaseModel):
+    """Результат студента после серверного подсчёта + разбор по вопросам."""
+    student_code: str
+    score: int
+    total: int
+    percent: float
+    passed: bool
+    correct: dict = {}
+    correct_answers: dict = {}
