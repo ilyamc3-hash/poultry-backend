@@ -15,6 +15,7 @@ COPY web ./web
 COPY sql ./sql
 COPY data ./data
 COPY seed_catalog.py .
+COPY create_teacher.py .
 
 # Не работаем под root.
 RUN useradd --create-home --uid 10001 appuser

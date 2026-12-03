@@ -843,6 +843,7 @@ class CompiledApp {
       _1792: (a, i) => a.splice(i, 1),
       _1793: (a, s) => a.join(s),
       _1794: (a, s, e) => a.slice(s, e),
+      _1796: (a, b) => a == b ? 0 : (a > b ? 1 : -1),
       _1797: a => a.length,
       _1799: (a, i) => a[i],
       _1800: (a, i, v) => a[i] = v,

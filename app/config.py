@@ -15,6 +15,15 @@ DATABASE_URL = env(
     "postgresql+psycopg2://poultry:poultry@localhost:5432/poultry",
 )
 ADMIN_KEY = env("ADMIN_KEY", "dev-admin-key")
+# Секрет подписи JWT-токенов преподавателя. Обязательно сменить в проде:
+#   openssl rand -hex 32
+# (для HS256 ключ должен быть не короче 32 байт).
+JWT_SECRET = env("JWT_SECRET", "dev-jwt-secret-change-me-0123456789abcdef")
+JWT_ALGORITHM = env("JWT_ALGORITHM", "HS256")
+# Время жизни access-токена (сек). По умолчанию 7 суток.
+JWT_ACCESS_TTL_SECONDS = int(
+    env("JWT_ACCESS_TTL_SECONDS", str(7 * 24 * 60 * 60))
+)
 S3_ENDPOINT = env("S3_ENDPOINT", "")
 S3_BUCKET = env("S3_BUCKET", "")
 

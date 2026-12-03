@@ -38,6 +38,13 @@ python -m seed_catalog
 `data/breed_reference.json` (экспорт справочника, см. `_extract/build_catalog.py`).
 На сервере удобнее включить `AUTO_SEED=true` — каталог засеется при первом старте.
 
+Учётка преподавателя создаётся отдельным CLI (пароль хэшируется bcrypt):
+
+```bash
+TEACHER_EMAIL=teacher@example.ru TEACHER_PASSWORD='...' TEACHER_NAME='Иванов И.И.' \
+  python -m create_teacher
+```
+
 Веб-панель администрирования для контент-менеджера — `admin-panel/index.html`
 (открыть файлом в браузере, указать URL API и `ADMIN_KEY`).
 
@@ -54,13 +61,16 @@ compose): [`../poultry_app/docs/05_deploy_timeweb.md`](../poultry_app/docs/05_de
 |---|---|---|
 | `DATABASE_URL` | `postgresql+psycopg2://poultry:poultry@localhost:5432/poultry` | строка подключения |
 | `ADMIN_KEY` | `dev-admin-key` | ключ доступа к админ-эндпоинтам |
+| `JWT_SECRET` | `dev-jwt-secret-change-me` | секрет подписи JWT (обязательно сменить) |
+| `JWT_ACCESS_TTL_SECONDS` | `604800` (7 сут) | срок жизни access-токена |
 | `AUTO_SEED` | `false` | при первом запуске создать таблицы и засеять 86 пород |
 | `S3_ENDPOINT` / `S3_BUCKET` | — | объектное хранилище медиа |
 
 ## Замечания по безопасности (перед продом)
 
-- Авторизация — демо: токен в памяти и sha256-хэш пароля. Замените на JWT и
-  bcrypt/argon2.
+- Авторизация преподавателя — bcrypt (пароли) + JWT (подписанные access-токены).
+  Обязательно смените `JWT_SECRET` в проде; токен передаётся как
+  `Authorization: Bearer <jwt>`.
 - `ADMIN_KEY` обязателен к смене; в проде — отдельная роль/провайдер.
 - Хостинг и БД должны находиться в РФ-регионе (локализация ПДн, ч. 5 ст. 18 152-ФЗ).
 

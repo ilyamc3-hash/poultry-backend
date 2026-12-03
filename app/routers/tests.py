@@ -3,6 +3,7 @@ import secrets
 import string
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,13 +12,30 @@ from ..database import get_db
 
 router = APIRouter(tags=["tests"])
 
+_bearer = HTTPBearer(auto_error=False)
 
-def _teacher(db: Session, token: str | None) -> models.Teacher:
-    if not token:
-        raise HTTPException(status_code=401, detail="Требуется авторизация")
-    teacher_id = security.teacher_for(token)
+
+def get_current_teacher(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    token: str | None = Header(None),
+    db: Session = Depends(get_db),
+) -> models.Teacher:
+    """Достаёт преподавателя из `Authorization: Bearer <jwt>` (или legacy-заголовка
+    `token`) и проверяет подпись/срок JWT."""
+    raw = credentials.credentials if credentials else token
+    if not raw:
+        raise HTTPException(
+            status_code=401,
+            detail="Требуется авторизация",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    teacher_id = security.decode_token(raw)
     if not teacher_id:
-        raise HTTPException(status_code=401, detail="Недействительный токен")
+        raise HTTPException(
+            status_code=401,
+            detail="Недействительный или просроченный токен",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     teacher = db.get(models.Teacher, teacher_id)
     if teacher is None:
         raise HTTPException(status_code=401, detail="Преподаватель не найден")
@@ -59,15 +77,15 @@ def login(payload: schemas.LoginIn, db: Session = Depends(get_db)):
     ):
         raise HTTPException(status_code=401, detail="Неверный e-mail или пароль")
     return schemas.LoginOut(
-        token=security.issue_token(teacher.id), full_name=teacher.full_name
+        token=security.create_access_token(teacher.id), full_name=teacher.full_name
     )
 
 
 @router.get("/tests", response_model=list[schemas.TestOut])
 def list_tests(
-    token: str | None = Header(None), db: Session = Depends(get_db)
+    teacher: models.Teacher = Depends(get_current_teacher),
+    db: Session = Depends(get_db),
 ):
-    teacher = _teacher(db, token)
     rows = db.scalars(
         select(models.Test).where(models.Test.teacher_id == teacher.id)
     )
@@ -77,10 +95,9 @@ def list_tests(
 @router.post("/tests", response_model=schemas.TestOut)
 def create_test(
     payload: schemas.TestIn,
-    token: str | None = Header(None),
+    teacher: models.Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db),
 ):
-    teacher = _teacher(db, token)
     test = models.Test(
         id=secrets.token_hex(8),
         teacher_id=teacher.id,
@@ -112,10 +129,9 @@ def create_test(
 @router.get("/tests/{test_id}/code")
 def test_code(
     test_id: str,
-    token: str | None = Header(None),
+    teacher: models.Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db),
 ):
-    _teacher(db, token)
     ac = db.scalars(
         select(models.AccessCode).where(models.AccessCode.test_id == test_id)
     ).first()
@@ -127,10 +143,9 @@ def test_code(
 @router.get("/tests/{test_id}/results", response_model=list[schemas.AttemptOut])
 def results(
     test_id: str,
-    token: str | None = Header(None),
+    teacher: models.Teacher = Depends(get_current_teacher),
     db: Session = Depends(get_db),
 ):
-    _teacher(db, token)
     attempts = db.scalars(
         select(models.Attempt).where(models.Attempt.test_id == test_id)
     )
