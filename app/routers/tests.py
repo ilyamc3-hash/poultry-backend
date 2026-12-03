@@ -142,6 +142,9 @@ def create_test(
         topic=payload.topic,
     )
     db.add(test)
+    # Сразу фиксируем строку tests, чтобы потомки (questions/access_codes)
+    # ссылались на существующий id (иначе FK-нарушение при flush).
+    db.flush()
     for i, q in enumerate(payload.questions):
         db.add(
             models.Question(
