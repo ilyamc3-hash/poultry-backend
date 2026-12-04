@@ -26,6 +26,12 @@ JWT_ACCESS_TTL_SECONDS = int(
 )
 S3_ENDPOINT = env("S3_ENDPOINT", "")
 S3_BUCKET = env("S3_BUCKET", "")
+S3_ACCESS_KEY = env("S3_ACCESS_KEY", "")
+S3_SECRET_KEY = env("S3_SECRET_KEY", "")
+S3_REGION = env("S3_REGION", "ru-1")
+# Публичный/CDN-префикс URL изображений, если отличается от endpoint/bucket
+# (например, https://cdn.example.ru). Если пусто — собирается из endpoint+bucket.
+S3_PUBLIC_BASE = env("S3_PUBLIC_BASE", "")
 
 # При первом запуске: создать таблицы и засеять каталог (86 пород), если пусто.
 AUTO_SEED = flag("AUTO_SEED", False)

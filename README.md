@@ -64,7 +64,11 @@ compose): [`../poultry_app/docs/05_deploy_timeweb.md`](../poultry_app/docs/05_de
 | `JWT_SECRET` | `dev-jwt-secret-change-me` | секрет подписи JWT (обязательно сменить) |
 | `JWT_ACCESS_TTL_SECONDS` | `604800` (7 сут) | срок жизни access-токена |
 | `AUTO_SEED` | `false` | при первом запуске создать таблицы и засеять 86 пород |
-| `S3_ENDPOINT` / `S3_BUCKET` | — | объектное хранилище медиа |
+| `S3_ENDPOINT` | — | endpoint S3-совместимого хранилища (напр. `https://s3.timeweb.cloud`) |
+| `S3_BUCKET` | — | имя бакета |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | — | ключи доступа к бакету |
+| `S3_REGION` | `ru-1` | регион бакета |
+| `S3_PUBLIC_BASE` | — | публичный/CDN-префикс URL изображений |
 
 ## Замечания по безопасности (перед продом)
 
@@ -89,3 +93,16 @@ compose): [`../poultry_app/docs/05_deploy_timeweb.md`](../poultry_app/docs/05_de
 (86 пород: куры, утки, гуси, индейки, перепела). Медиа (иллюстрации) на сервере
 пока хранятся как относительные пути в `image_url`; при деплое их нужно
 переложить в S3 и отдавать через CDN (поле `breed_media`).
+
+## Медиа (S3)
+
+Загрузка 86 иллюстраций в S3-совместимое хранилище (Timeweb S3):
+
+```bash
+S3_ENDPOINT=https://s3.timeweb.cloud S3_BUCKET=<bucket> \
+S3_ACCESS_KEY=<key> S3_SECRET_KEY=<secret> python -m upload_images
+```
+
+Скрипт идемпотентен, берёт PNG из `poultry_app/assets/images/breeds/`, кладёт по
+ключам `breeds/<id>.png` и пишет `s3_mapping.json` (id → публичный URL) для
+последующего обновления `image_url` в каталоге.
