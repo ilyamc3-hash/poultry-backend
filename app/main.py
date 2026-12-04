@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
@@ -43,6 +44,11 @@ app.add_middleware(
 app.include_router(catalog.router)
 app.include_router(tests.router)
 app.include_router(admin.router)
+
+# Голый URL /privacy перенаправляем на /privacy/ (StaticFiles требует слеш).
+@app.get("/privacy", include_in_schema=False)
+def privacy_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/privacy/")
 
 # Админ-панель — статический HTML, отдаётся тем же сервером по /admin.
 _panel_dir = os.path.join(
