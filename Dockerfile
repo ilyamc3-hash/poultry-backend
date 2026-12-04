@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY admin-panel ./admin-panel
+COPY privacy ./privacy
 COPY web ./web
 COPY sql ./sql
 COPY data ./data

@@ -56,6 +56,18 @@ if os.path.isdir(_panel_dir):
         name="admin",
     )
 
+# Политика конфиденциальности — статический HTML по /privacy (152-ФЗ).
+_privacy_dir = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "privacy",
+)
+if os.path.isdir(_privacy_dir):
+    app.mount(
+        "/privacy",
+        StaticFiles(directory=_privacy_dir, html=True),
+        name="privacy",
+    )
+
 # Веб-приложение (Flutter web) — статика на корне. Монтируется последним,
 # чтобы API-роуты и /admin имели приоритет.
 _web_dir = os.path.join(
