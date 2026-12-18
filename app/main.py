@@ -50,6 +50,11 @@ app.include_router(admin.router)
 def privacy_redirect() -> RedirectResponse:
     return RedirectResponse(url="/privacy/")
 
+# Голый URL /account-deletion перенаправляем на /account-deletion/.
+@app.get("/account-deletion", include_in_schema=False)
+def account_deletion_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/account-deletion/")
+
 # Админ-панель — статический HTML, отдаётся тем же сервером по /admin.
 _panel_dir = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -72,6 +77,18 @@ if os.path.isdir(_privacy_dir):
         "/privacy",
         StaticFiles(directory=_privacy_dir, html=True),
         name="privacy",
+    )
+
+# Страница удаления аккаунта — для Google Play (требование Data safety).
+_account_deletion_dir = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "account-deletion",
+)
+if os.path.isdir(_account_deletion_dir):
+    app.mount(
+        "/account-deletion",
+        StaticFiles(directory=_account_deletion_dir, html=True),
+        name="account-deletion",
     )
 
 # Веб-приложение (Flutter web) — статика на корне. Монтируется последним,
